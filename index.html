@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glow 360 — Programa de Transformación 90 Días</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --orange: #f97316; --orange-dark: #ea6c0a; --orange-light: #fff7ed;
+    --bg: #f5f5f0; --sidebar-bg: #1c1c1c; --sidebar-muted: #9ca3af;
+    --white: #ffffff; --text: #1f2937; --text-muted: #6b7280;
+    --border: #e5e7eb; --green: #16a34a; --teal: #0d9488;
+    --yellow: #d97706; --pink: #db2777; --blue: #2563eb;
+    --card-bg: #ffffff; --progress-bg: #e5e7eb;
+  }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+  /* WELCOME SCREEN */
+  #welcome-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    background: linear-gradient(160deg, #1c1c1c 0%, #2d1a0a 60%, #1c1c1c 100%);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+  }
+  .welcome-card {
+    background: #262626; border: 1px solid rgba(249,115,22,0.25); border-radius: 24px;
+    padding: 40px 32px; width: 100%; max-width: 400px; text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+  }
+  .welcome-logo {
+    width: 64px; height: 64px; background: var(--orange); border-radius: 18px;
+    display: flex; align-items: center; justify-content: center; font-size: 32px;
+    margin: 0 auto 16px; box-shadow: 0 8px 24px rgba(249,115,22,0.4);
+  }
+  .welcome-title { font-size: 26px; font-weight: 900; color: white; margin-bottom: 6px; }
+  .welcome-sub { font-size: 14px; color: #9ca3af; margin-bottom: 32px; line-height: 1.6; }
+  .welcome-label { font-size: 12px; font-weight: 700; color: #9ca3af; text-align: left; margin-bottom: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .welcome-input {
+    width: 100%; background: #1c1c1c; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 14px 16px; font-size: 15px; color: white;
+    font-family: 'Inter', sans-serif; outline: none; margin-bottom: 16px; transition: border-color 0.2s;
+  }
+  .welcome-input:focus { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(249,115,22,0.15); }
+  .welcome-input::placeholder { color: #4b5563; }
+  .welcome-input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .welcome-input-row .welcome-input { margin-bottom: 0; }
+  .welcome-btn {
+    width: 100%; background: var(--orange); color: white; font-weight: 800; font-size: 15px;
+    border: none; border-radius: 12px; padding: 16px; cursor: pointer;
+    font-family: 'Inter', sans-serif; transition: all 0.2s; margin-top: 8px;
+    box-shadow: 0 6px 20px rgba(249,115,22,0.35);
+  }
+  .welcome-btn:hover { background: var(--orange-dark); transform: translateY(-1px); }
+  .welcome-error { color: #f87171; font-size: 12px; margin-bottom: 10px; display: none; text-align: left; }
+  .welcome-step { font-size: 11px; color: #4b5563; margin-top: 16px; }
+
+  /* SIDEBAR */
+  .sidebar { width: 260px; background: var(--sidebar-bg); min-height: 100vh; position: fixed; left: 0; top: 0; display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
+  .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 20px 16px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .brand-icon { width: 36px; height: 36px; background: var(--orange); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .brand-name { font-size: 15px; font-weight: 800; color: white; }
+  .brand-sub { font-size: 11px; color: var(--sidebar-muted); }
+  .sidebar-level { margin: 12px 12px 4px; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px 14px; }
+  .level-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .level-label { font-size: 13px; font-weight: 700; color: white; }
+  .level-xp { font-size: 12px; color: var(--sidebar-muted); }
+  .level-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
+  .level-fill { height: 100%; background: var(--orange); border-radius: 99px; transition: width 0.5s; }
+  .level-next { font-size: 11px; color: var(--sidebar-muted); margin-top: 4px; }
+  .sidebar-nav { padding: 8px; flex: 1; }
+  .nav-section-label { font-size: 10px; font-weight: 700; color: var(--sidebar-muted); letter-spacing: 1px; text-transform: uppercase; padding: 10px 8px 4px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--sidebar-muted); transition: all 0.2s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left; font-family: 'Inter', sans-serif; }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: white; }
+  .nav-item.active { background: var(--orange); color: white; font-weight: 700; }
+  .nav-item .icon { font-size: 16px; flex-shrink: 0; }
+  .sidebar-footer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .racha-badge { background: rgba(249,115,22,0.15); border: 1px solid rgba(249,115,22,0.3); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; }
+  .racha-days { font-size: 16px; font-weight: 800; color: var(--orange); }
+  .racha-label { font-size: 11px; color: var(--sidebar-muted); }
+
+  /* MAIN */
+  .main { margin-left: 260px; flex: 1; min-height: 100vh; padding: 28px 28px 60px; }
+  .page-header { margin-bottom: 24px; }
+  .page-title { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+  .page-sub { font-size: 14px; color: var(--text-muted); }
+
+  /* CARDS */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--card-bg); border-radius: 14px; padding: 16px; border: 1px solid var(--border); }
+  .stat-card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .stat-card-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+  .stat-card-value { font-size: 22px; font-weight: 800; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* LEVEL CARD */
+  .level-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
+  .level-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .level-card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+  .level-card-xp { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+  .level-card-bar { height: 8px; background: var(--progress-bg); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+  .level-card-fill { height: 100%; background: var(--orange); border-radius: 99px; transition: width 0.5s; }
+  .level-card-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* RACHA CARD */
+  .racha-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); }
+  .racha-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .racha-card-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+  .racha-card-best { font-size: 12px; color: var(--text-muted); }
+  .racha-number { font-size: 52px; font-weight: 900; color: var(--orange); line-height: 1; margin-bottom: 4px; }
+  .racha-label-main { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .racha-sub { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+  .racha-dots { display: flex; gap: 6px; }
+  .racha-dot { width: 28px; height: 6px; border-radius: 99px; background: var(--progress-bg); }
+  .racha-dot.filled { background: var(--orange); }
+
+  /* TASKS */
+  .tasks-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .tasks-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .tasks-title { font-size: 16px; font-weight: 700; }
+  .tasks-count { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+  .task-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .task-item:last-child { border-bottom: none; }
+  .task-check { width: 22px; height: 22px; border: 2px solid var(--border); border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .task-item.done .task-check { background: var(--orange); border-color: var(--orange); color: white; font-size: 12px; font-weight: 900; }
+  .task-item.done .task-name { text-decoration: line-through; color: var(--text-muted); }
+  .task-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .task-xp { font-size: 12px; font-weight: 700; }
+  .task-xp.pink { color: var(--pink); } .task-xp.teal { color: var(--teal); }
+  .task-xp.orange { color: var(--orange); } .task-xp.green { color: var(--green); }
+  .task-xp.blue { color: var(--blue); }
+
+  /* PROGRESS BARS */
+  .progress-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .progress-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; }
+  .pilar-progress-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .pilar-progress-row:last-child { margin-bottom: 0; }
+  .pilar-progress-label { font-size: 13px; font-weight: 600; width: 120px; flex-shrink: 0; }
+  .pilar-bar { flex: 1; height: 6px; background: var(--progress-bg); border-radius: 99px; overflow: hidden; }
+  .pilar-fill { height: 100%; border-radius: 99px; }
+  .pilar-fill.pink { background: var(--pink); } .pilar-fill.teal { background: var(--teal); }
+  .pilar-fill.orange { background: var(--orange); } .pilar-fill.green { background: var(--green); }
+  .pilar-fill.blue { background: var(--blue); }
+  .pilar-pct { font-size: 12px; font-weight: 700; color: var(--text-muted); width: 32px; text-align: right; }
+
+  /* LOGROS */
+  .logros-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .logros-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .logros-title { font-size: 15px; font-weight: 700; }
+  .logros-count { font-size: 13px; color: var(--text-muted); }
+  .logros-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .logro-item { text-align: center; }
+  .logro-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--progress-bg); display: flex; align-items: center; justify-content: center; font-size: 20px; margin: 0 auto 6px; opacity: 0.35; }
+  .logro-item.earned .logro-icon { opacity: 1; background: var(--orange-light); }
+  .logro-name { font-size: 10px; color: var(--text-muted); font-weight: 500; line-height: 1.3; }
+
+  /* PILAR PAGES */
+  .pilar-hero { border-radius: 16px; overflow: hidden; margin-bottom: 20px; height: 180px; }
+  .pilar-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .pilar-meta-left { font-size: 13px; color: var(--text-muted); }
+  .pilar-meta-progress { font-size: 13px; font-weight: 700; color: var(--orange); }
+  .pilar-progress-bar-full { height: 6px; background: var(--progress-bg); border-radius: 99px; overflow: hidden; margin-bottom: 20px; }
+  .pilar-progress-fill { height: 100%; background: var(--orange); border-radius: 99px; }
+  .modulo-item { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; margin-bottom: 10px; cursor: pointer; transition: border-color 0.2s; }
+  .modulo-item:hover { border-color: var(--orange); }
+  .modulo-header { display: flex; align-items: center; gap: 14px; justify-content: space-between; }
+  .modulo-num { width: 32px; height: 32px; border-radius: 50%; background: var(--progress-bg); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: var(--text-muted); flex-shrink: 0; }
+  .modulo-info { flex: 1; }
+  .modulo-name { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .modulo-bar { height: 3px; background: var(--progress-bg); border-radius: 99px; overflow: hidden; }
+  .modulo-fill { height: 100%; background: var(--orange); border-radius: 99px; }
+  .modulo-progress { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .modulo-arrow { color: var(--text-muted); font-size: 14px; }
+
+  /* PROGRESO PAGE */
+  .progreso-general { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .pg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .pg-title { font-size: 15px; font-weight: 700; }
+  .pg-pct { font-size: 18px; font-weight: 900; color: var(--orange); }
+  .pg-bar { height: 10px; background: var(--progress-bg); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+  .pg-fill { height: 100%; background: var(--orange); border-radius: 99px; }
+  .pg-sub { font-size: 12px; color: var(--text-muted); }
+  .progreso-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .ps-card { background: var(--card-bg); border-radius: 14px; padding: 16px; border: 1px solid var(--border); text-align: center; }
+  .ps-icon { font-size: 22px; margin-bottom: 6px; }
+  .ps-value { font-size: 22px; font-weight: 900; margin-bottom: 2px; }
+  .ps-label { font-size: 11px; color: var(--text-muted); }
+  .ps-sub { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  /* TIMELINE */
+  .timeline-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .timeline-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+  .timeline-markers { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+  .timeline-grid { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; }
+  .tl-cell { aspect-ratio: 1; border-radius: 4px; background: var(--progress-bg); }
+  .tl-cell.today { background: var(--orange); }
+
+  /* LOGROS FULL */
+  .logros-full-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .logro-full-item { background: var(--card-bg); border-radius: 14px; padding: 16px; border: 1px solid var(--border); display: flex; gap: 12px; align-items: center; opacity: 0.45; }
+  .logro-full-item.earned { opacity: 1; border-color: var(--orange); }
+  .logro-full-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--progress-bg); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .logro-full-item.earned .logro-full-icon { background: var(--orange-light); }
+  .logro-full-name { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .logro-full-desc { font-size: 12px; color: var(--text-muted); }
+
+  /* COMING SOON */
+  .coming-soon { background: var(--card-bg); border-radius: 14px; padding: 48px 20px; border: 1px solid var(--border); text-align: center; }
+  .coming-soon .icon { font-size: 48px; margin-bottom: 12px; }
+  .coming-soon h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .coming-soon p { font-size: 14px; color: var(--text-muted); }
+
+  /* AJUSTES */
+  .ajustes-card { background: var(--card-bg); border-radius: 14px; padding: 20px; border: 1px solid var(--border); margin-bottom: 16px; }
+  .ajuste-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .ajuste-row:last-child { border-bottom: none; }
+  .ajuste-label { font-weight: 600; }
+  .ajuste-value { color: var(--text-muted); font-size: 13px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-100%); }
+    .main { margin-left: 0; padding: 16px 16px 80px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .progreso-stats { grid-template-columns: repeat(2, 1fr); }
+    .timeline-grid { grid-template-columns: repeat(10, 1fr); }
+    .logros-full-grid { grid-template-columns: 1fr; }
+    .mobile-topbar { display: flex !important; }
+    .mobile-nav { display: flex !important; }
+  }
+
+  /* MOBILE TOP BAR */
+  .mobile-topbar {
+    display: none; position: fixed; top: 0; left: 0; right: 0;
+    background: var(--sidebar-bg); color: white; padding: 12px 16px;
+    align-items: center; justify-content: space-between; z-index: 200;
+    font-family: 'Inter', sans-serif;
+  }
+  .mobile-topbar-brand { display: flex; align-items: center; gap: 10px; }
+  .mobile-topbar-xp { font-size: 12px; color: var(--sidebar-muted); }
+  .mobile-topbar-racha { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--orange); }
+
+  /* MOBILE NAV */
+  .mobile-nav {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--sidebar-bg); border-top: 1px solid rgba(255,255,255,0.08);
+    z-index: 200; padding: 6px 0;
+  }
+  .mobile-nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; cursor: pointer; padding: 6px 4px; color: var(--sidebar-muted); font-family: 'Inter', sans-serif; font-size: 10px; font-weight: 600; transition: color 0.2s; }
+  .mobile-nav-btn.active { color: var(--orange); }
+  .mobile-nav-btn .micon { font-size: 18px; }
+
+  @media (min-width: 901px) {
+    .mobile-topbar, .mobile-nav { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- WELCOME SCREEN -->
+<div id="welcome-screen">
+  <div class="welcome-card">
+    <div class="welcome-logo">✨</div>
+    <div class="welcome-title">Glow 360</div>
+    <div class="welcome-sub">Tu programa de transformación de 90 días.<br>Antes de empezar, cuéntanos un poco sobre ti.</div>
+
+    <div class="welcome-label">Tu nombre</div>
+    <input type="text" class="welcome-input" id="w-nombre" placeholder="¿Cómo te llamamos?" maxlength="30">
+
+    <div class="welcome-label">Tus datos iniciales</div>
+    <div class="welcome-input-row">
+      <input type="number" class="welcome-input" id="w-peso" placeholder="Peso (kg)" min="30" max="300" step="0.1">
+      <input type="number" class="welcome-input" id="w-meta" placeholder="Meta (kg)" min="30" max="300" step="0.1">
+    </div>
+
+    <div class="welcome-error" id="w-error">Por favor completa tu nombre y peso actual.</div>
+
+    <button class="welcome-btn" onclick="startApp()">
+      ✨ Comenzar mi transformación →
+    </button>
+    <div class="welcome-step">Paso 1 de 1 — Solo tomará 10 segundos</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">✨</div>
+    <div><div class="brand-name">Glow 360</div><div class="brand-sub">Programa 90 Días</div></div>
+  </div>
+  <div class="sidebar-level">
+    <div class="level-row">
+      <div class="level-label" id="sb-level">Nivel 1</div>
+      <div class="level-xp" id="sb-xp">0 XP</div>
+    </div>
+    <div class="level-bar"><div class="level-fill" id="sb-fill" style="width:0%"></div></div>
+    <div class="level-next" id="sb-next">0% al siguiente nivel</div>
+  </div>
+  <div class="sidebar-nav">
+    <button class="nav-item active" id="nav-inicio" onclick="goTo('inicio')"><span class="icon">⊞</span> Inicio</button>
+    <div class="nav-section-label">LOS 5 PILARES</div>
+    <button class="nav-item" id="nav-piel" onclick="goTo('piel')"><span class="icon">✨</span> Piel Radiante</button>
+    <button class="nav-item" id="nav-cabello" onclick="goTo('cabello')"><span class="icon">✂️</span> Cabello Fuerte</button>
+    <button class="nav-item" id="nav-energia" onclick="goTo('energia')"><span class="icon">⚡</span> Energía 10X</button>
+    <button class="nav-item" id="nav-celulitis" onclick="goTo('celulitis')"><span class="icon">🔥</span> Anti-Celulitis</button>
+    <button class="nav-item" id="nav-rejuvenecimiento" onclick="goTo('rejuvenecimiento')"><span class="icon">❤️</span> Rejuvenecimiento</button>
+    <div class="nav-section-label">HERRAMIENTAS</div>
+    <button class="nav-item" id="nav-progreso" onclick="goTo('progreso')"><span class="icon">📈</span> Mi Progreso</button>
+    <button class="nav-item" id="nav-recursos" onclick="goTo('recursos')"><span class="icon">📥</span> Recursos</button>
+    <button class="nav-item" id="nav-comunidad" onclick="goTo('comunidad')"><span class="icon">👥</span> Comunidad VIP</button>
+    <button class="nav-item" id="nav-ajustes" onclick="goTo('ajustes')"><span class="icon">⚙️</span> Ajustes</button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="racha-badge">
+      <div style="font-size:20px;">🔥</div>
+      <div><div class="racha-days" id="sb-racha">0 días</div><div class="racha-label">Racha actual</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE TOP BAR -->
+<div class="mobile-topbar">
+  <div class="mobile-topbar-brand">
+    <div class="brand-icon" style="width:28px;height:28px;font-size:14px;">✨</div>
+    <div><div style="font-size:13px;font-weight:800;color:white;">Glow 360</div></div>
+  </div>
+  <div class="mobile-topbar-xp" id="mob-xp">0 XP · Nivel 1</div>
+  <div class="mobile-topbar-racha">🔥 <span id="mob-racha">0</span></div>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav">
+  <button class="mobile-nav-btn active" id="mnav-inicio" onclick="goTo('inicio')"><span class="micon">⊞</span>Inicio</button>
+  <button class="mobile-nav-btn" id="mnav-piel" onclick="goTo('piel')"><span class="micon">✨</span>Pilares</button>
+  <button class="mobile-nav-btn" id="mnav-progreso" onclick="goTo('progreso')"><span class="micon">📈</span>Progreso</button>
+  <button class="mobile-nav-btn" id="mnav-comunidad" onclick="goTo('comunidad')"><span class="micon">👥</span>Comunidad</button>
+  <button class="mobile-nav-btn" id="mnav-ajustes" onclick="goTo('ajustes')"><span class="micon">⚙️</span>Ajustes</button>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main-content">
+
+  <!-- INICIO -->
+  <div class="page active" id="page-inicio">
+    <div class="page-header">
+      <div class="page-title" id="greeting">Buenas noches, Bella</div>
+      <div class="page-sub" id="daycount">Día 1 de 90 — Sigue así, cada paso cuenta.</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-card-header"><span style="font-size:18px;color:var(--orange)">📈</span><span class="stat-card-label">Peso</span></div><div class="stat-card-value">70 kg</div></div>
+      <div class="stat-card"><div class="stat-card-header"><span style="font-size:18px;color:var(--orange)">⚡</span><span class="stat-card-label">Energía</span></div><div class="stat-card-value">5/10</div></div>
+      <div class="stat-card"><div class="stat-card-header"><span style="font-size:18px;color:var(--pink)">✨</span><span class="stat-card-label">Piel</span></div><div class="stat-card-value">5/10</div></div>
+      <div class="stat-card"><div class="stat-card-header"><span style="font-size:18px;color:var(--teal)">✂️</span><span class="stat-card-label">Cabello</span></div><div class="stat-card-value">5/10</div></div>
+    </div>
+    <div class="two-col">
+      <div class="level-card">
+        <div class="level-card-header">
+          <div class="level-card-title"><span>🏆</span> Nivel 1</div>
+          <div class="level-card-xp" id="xp-display">0 / 500 XP</div>
+        </div>
+        <div class="level-card-bar"><div class="level-card-fill" id="xp-bar" style="width:0%"></div></div>
+        <div class="level-card-sub" id="xp-sub">Te faltan 500 XP para el siguiente nivel</div>
+      </div>
+      <div class="racha-card">
+        <div class="racha-card-header">
+          <div class="racha-card-title"><span>🔥</span> Racha</div>
+          <div class="racha-card-best">Mejor: 0 días</div>
+        </div>
+        <div class="racha-number" id="racha-num">0</div>
+        <div class="racha-label-main">días consecutivos</div>
+        <div class="racha-sub">No rompas la racha</div>
+        <div class="racha-dots">
+          <div class="racha-dot"></div><div class="racha-dot"></div><div class="racha-dot"></div>
+          <div class="racha-dot"></div><div class="racha-dot"></div><div class="racha-dot"></div><div class="racha-dot"></div>
+        </div>
+      </div>
+    </div>
+    <div class="tasks-card">
+      <div class="tasks-header">
+        <div class="tasks-title">Tareas de Hoy</div>
+        <div class="tasks-count" id="tasks-count">0/6 completadas</div>
+      </div>
+      <div class="task-item" onclick="toggleTask(this, 20)"><div class="task-check"></div><div class="task-name">Rutina de limpieza facial (mañana)</div><div class="task-xp pink">✨ +20 XP</div></div>
+      <div class="task-item" onclick="toggleTask(this, 20)"><div class="task-check"></div><div class="task-name">Masaje capilar con aceite esencial</div><div class="task-xp teal">✂️ +20 XP</div></div>
+      <div class="task-item" onclick="toggleTask(this, 30)"><div class="task-check"></div><div class="task-name">30 min de ejercicio activo</div><div class="task-xp orange">⚡ +30 XP</div></div>
+      <div class="task-item" onclick="toggleTask(this, 20)"><div class="task-check"></div><div class="task-name">Cepillado en seco + crema reafirmante</div><div class="task-xp orange">🔥 +20 XP</div></div>
+      <div class="task-item" onclick="toggleTask(this, 25)"><div class="task-check"></div><div class="task-name">Meditación guiada de 10 min</div><div class="task-xp green">❤️ +25 XP</div></div>
+      <div class="task-item" onclick="toggleTask(this, 15)"><div class="task-check"></div><div class="task-name">Beber 2L de agua</div><div class="task-xp blue">💧 +15 XP</div></div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-title">Progreso por Pilar</div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Piel Radiante</div><div class="pilar-bar"><div class="pilar-fill pink" style="width:0%"></div></div><div class="pilar-pct">0%</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Cabello Fuerte</div><div class="pilar-bar"><div class="pilar-fill teal" style="width:0%"></div></div><div class="pilar-pct">0%</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Energía 10X</div><div class="pilar-bar"><div class="pilar-fill orange" style="width:0%"></div></div><div class="pilar-pct">0%</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Anti-Celulitis</div><div class="pilar-bar"><div class="pilar-fill green" style="width:0%"></div></div><div class="pilar-pct">0%</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Rejuvenecimiento</div><div class="pilar-bar"><div class="pilar-fill blue" style="width:0%"></div></div><div class="pilar-pct">0%</div></div>
+    </div>
+    <div class="logros-card">
+      <div class="logros-header"><div class="logros-title">Logros Recientes</div><div class="logros-count">0/10</div></div>
+      <div class="logros-grid">
+        <div class="logro-item"><div class="logro-icon">⭐</div><div class="logro-name">Primera Lección</div></div>
+        <div class="logro-item"><div class="logro-icon">🔥</div><div class="logro-name">Racha de 3 Días</div></div>
+        <div class="logro-item"><div class="logro-icon">✨</div><div class="logro-name">Semana Perfecta</div></div>
+        <div class="logro-item"><div class="logro-icon">🏆</div><div class="logro-name">Mes Imparable</div></div>
+        <div class="logro-item"><div class="logro-icon">⬆️</div><div class="logro-name">Nivel 5</div></div>
+        <div class="logro-item"><div class="logro-icon">💎</div><div class="logro-name">Nivel 10</div></div>
+        <div class="logro-item"><div class="logro-icon">🗺️</div><div class="logro-name">Exploradora</div></div>
+        <div class="logro-item"><div class="logro-icon">📚</div><div class="logro-name">Estudiante Dedicada</div></div>
+        <div class="logro-item"><div class="logro-icon">🎓</div><div class="logro-name">Maestra en Progreso</div></div>
+        <div class="logro-item"><div class="logro-icon">🌟</div><div class="logro-name">Transformación Total</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PILARES -->
+  <div class="page" id="page-piel">
+    <div class="page-header"><div class="page-title">Piel Radiante</div></div>
+    <div class="pilar-hero"><div style="width:100%;height:100%;background:linear-gradient(135deg,#831843,#db2777);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;border-radius:16px;"><div style="color:white;font-size:22px;font-weight:900;margin-bottom:4px;">Piel Radiante</div><div style="color:rgba(255,255,255,0.85);font-size:13px;">Transforma tu piel desde adentro hacia afuera con rutinas personalizadas, nutrición inteligente y tratamientos avanzados.</div></div></div>
+    <div class="pilar-meta"><div class="pilar-meta-left">4 módulos · 18 lecciones</div><div class="pilar-meta-progress">0/18</div></div>
+    <div class="pilar-progress-bar-full"><div class="pilar-progress-fill" style="width:0%"></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">1</div><div class="modulo-info"><div class="modulo-name">Fundamentos del Cuidado de la Piel</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">2</div><div class="modulo-info"><div class="modulo-name">Nutrición para la Piel</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">3</div><div class="modulo-info"><div class="modulo-name">Tratamientos Avanzados</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">4</div><div class="modulo-info"><div class="modulo-name">Mantenimiento y Resultados</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+  </div>
+
+  <div class="page" id="page-cabello">
+    <div class="page-header"><div class="page-title">Cabello Fuerte</div></div>
+    <div class="pilar-hero"><div style="width:100%;height:100%;background:linear-gradient(135deg,#0f4c81,#0d9488);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;border-radius:16px;"><div style="color:white;font-size:22px;font-weight:900;margin-bottom:4px;">Cabello Fuerte</div><div style="color:rgba(255,255,255,0.85);font-size:13px;">Fortalece, nutre y haz brillar tu cabello con ciencia capilar, aceites esenciales y tratamientos naturales.</div></div></div>
+    <div class="pilar-meta"><div class="pilar-meta-left">4 módulos · 18 lecciones</div><div class="pilar-meta-progress">0/18</div></div>
+    <div class="pilar-progress-bar-full"><div class="pilar-progress-fill" style="width:0%"></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">1</div><div class="modulo-info"><div class="modulo-name">Diagnóstico Capilar</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">2</div><div class="modulo-info"><div class="modulo-name">Nutrición Capilar</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">3</div><div class="modulo-info"><div class="modulo-name">Crecimiento y Fortalecimiento</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">4</div><div class="modulo-info"><div class="modulo-name">Brillo y Mantenimiento</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+  </div>
+
+  <div class="page" id="page-energia">
+    <div class="page-header"><div class="page-title">Energía 10X</div></div>
+    <div class="pilar-hero"><div style="width:100%;height:100%;background:linear-gradient(135deg,#92400e,#f97316);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;border-radius:16px;"><div style="color:white;font-size:22px;font-weight:900;margin-bottom:4px;">Energía 10X</div><div style="color:rgba(255,255,255,0.85);font-size:13px;">Multiplica tu energía con alimentación estratégica, movimiento inteligente y hábitos que transforman tu vitalidad.</div></div></div>
+    <div class="pilar-meta"><div class="pilar-meta-left">4 módulos · 19 lecciones</div><div class="pilar-meta-progress">0/19</div></div>
+    <div class="pilar-progress-bar-full"><div class="pilar-progress-fill" style="width:0%"></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">1</div><div class="modulo-info"><div class="modulo-name">Fundamentos Energéticos</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">2</div><div class="modulo-info"><div class="modulo-name">Alimentación Energética</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">3</div><div class="modulo-info"><div class="modulo-name">Movimiento y Ejercicio</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">4</div><div class="modulo-info"><div class="modulo-name">Energía Mental y Emocional</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+  </div>
+
+  <div class="page" id="page-celulitis">
+    <div class="page-header"><div class="page-title">Anti-Celulitis</div></div>
+    <div class="pilar-hero"><div style="width:100%;height:100%;background:linear-gradient(135deg,#14532d,#16a34a);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;border-radius:16px;"><div style="color:white;font-size:22px;font-weight:900;margin-bottom:4px;">Anti-Celulitis</div><div style="color:rgba(255,255,255,0.85);font-size:13px;">Combate la celulitis con un enfoque integral: alimentación anti-inflamatoria, masajes, cepillado en seco y ejercicio efectivo.</div></div></div>
+    <div class="pilar-meta"><div class="pilar-meta-left">4 módulos · 18 lecciones</div><div class="pilar-meta-progress">0/18</div></div>
+    <div class="pilar-progress-bar-full"><div class="pilar-progress-fill" style="width:0%"></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">1</div><div class="modulo-info"><div class="modulo-name">Entendiendo la Celulitis</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">2</div><div class="modulo-info"><div class="modulo-name">Alimentación Anti-Celulitis</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">3</div><div class="modulo-info"><div class="modulo-name">Tratamientos y Masajes</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">4</div><div class="modulo-info"><div class="modulo-name">Ejercicio Anti-Celulitis</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+  </div>
+
+  <div class="page" id="page-rejuvenecimiento">
+    <div class="page-header"><div class="page-title">Rejuvenecimiento</div></div>
+    <div class="pilar-hero"><div style="width:100%;height:100%;background:linear-gradient(135deg,#1e3a5f,#2563eb);display:flex;flex-direction:column;justify-content:flex-end;padding:20px;border-radius:16px;"><div style="color:white;font-size:22px;font-weight:900;margin-bottom:4px;">Rejuvenecimiento</div><div style="color:rgba(255,255,255,0.85);font-size:13px;">Rejuvenece de forma natural con nutrición anti-edad, tratamientos faciales, meditación y ciencia de la longevidad.</div></div></div>
+    <div class="pilar-meta"><div class="pilar-meta-left">4 módulos · 19 lecciones</div><div class="pilar-meta-progress">0/19</div></div>
+    <div class="pilar-progress-bar-full"><div class="pilar-progress-fill" style="width:0%"></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">1</div><div class="modulo-info"><div class="modulo-name">Ciencia del Envejecimiento</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">2</div><div class="modulo-info"><div class="modulo-name">Nutrición Anti-Edad</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">3</div><div class="modulo-info"><div class="modulo-name">Tratamientos Faciales</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/4</div></div><div class="modulo-arrow">▼</div></div></div>
+    <div class="modulo-item"><div class="modulo-header"><div class="modulo-num">4</div><div class="modulo-info"><div class="modulo-name">Bienestar y Longevidad</div><div class="modulo-bar"><div class="modulo-fill" style="width:0%"></div></div><div class="modulo-progress">0/5</div></div><div class="modulo-arrow">▼</div></div></div>
+  </div>
+
+  <!-- MI PROGRESO -->
+  <div class="page" id="page-progreso">
+    <div class="page-header"><div class="page-title">Mi Progreso</div><div class="page-sub">Tu evolución en el programa de 90 días</div></div>
+    <div class="progreso-general">
+      <div class="pg-header"><div class="pg-title">Progreso General</div><div class="pg-pct" id="pg-pct">0%</div></div>
+      <div class="pg-bar"><div class="pg-fill" id="pg-fill" style="width:0%"></div></div>
+      <div class="pg-sub">0 de 92 lecciones completadas</div>
+    </div>
+    <div class="progreso-stats">
+      <div class="ps-card"><div class="ps-icon">📅</div><div class="ps-value">1</div><div class="ps-label">Día Actual</div><div class="ps-sub">de 90 días</div></div>
+      <div class="ps-card"><div class="ps-icon">📖</div><div class="ps-value">0</div><div class="ps-label">Lecciones</div><div class="ps-sub">de 92</div></div>
+      <div class="ps-card"><div class="ps-icon">🏆</div><div class="ps-value" id="prog-xp">0</div><div class="ps-label">XP Total</div><div class="ps-sub">Nivel 1</div></div>
+      <div class="ps-card"><div class="ps-icon">🔥</div><div class="ps-value">0</div><div class="ps-label">Mejor Racha</div><div class="ps-sub">días</div></div>
+    </div>
+    <div class="timeline-card">
+      <div class="timeline-title">🎯 Línea de Tiempo — 90 Días</div>
+      <div class="timeline-markers"><span>Día 1</span><span>Día 30</span><span>Día 60</span><span>Día 90</span></div>
+      <div class="timeline-grid" id="timeline-grid"></div>
+    </div>
+    <div class="progress-card">
+      <div class="progress-title">Progreso por Pilar</div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Piel Radiante</div><div class="pilar-bar"><div class="pilar-fill pink" style="width:0%"></div></div><div class="pilar-pct">0/18</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Cabello Fuerte</div><div class="pilar-bar"><div class="pilar-fill teal" style="width:0%"></div></div><div class="pilar-pct">0/18</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Energía 10X</div><div class="pilar-bar"><div class="pilar-fill orange" style="width:0%"></div></div><div class="pilar-pct">0/19</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Anti-Celulitis</div><div class="pilar-bar"><div class="pilar-fill green" style="width:0%"></div></div><div class="pilar-pct">0/18</div></div>
+      <div class="pilar-progress-row"><div class="pilar-progress-label">Rejuvenecimiento</div><div class="pilar-bar"><div class="pilar-fill blue" style="width:0%"></div></div><div class="pilar-pct">0/19</div></div>
+    </div>
+    <div class="logros-card">
+      <div class="logros-header"><div class="logros-title">Logros (0/10)</div></div>
+      <div class="logros-full-grid">
+        <div class="logro-full-item"><div class="logro-full-icon">⭐</div><div><div class="logro-full-name">Primera Lección</div><div class="logro-full-desc">Completa tu primera lección</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">🔥</div><div><div class="logro-full-name">Racha de 3 Días</div><div class="logro-full-desc">Mantén una racha de 3 días</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">✨</div><div><div class="logro-full-name">Semana Perfecta</div><div class="logro-full-desc">Mantén una racha de 7 días</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">🏆</div><div><div class="logro-full-name">Mes Imparable</div><div class="logro-full-desc">Mantén una racha de 30 días</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">⬆️</div><div><div class="logro-full-name">Nivel 5</div><div class="logro-full-desc">Alcanza el nivel 5</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">💎</div><div><div class="logro-full-name">Nivel 10</div><div class="logro-full-desc">Alcanza el nivel 10</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">🗺️</div><div><div class="logro-full-name">Exploradora</div><div class="logro-full-desc">Completa al menos 1 lección de cada pilar</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">📚</div><div><div class="logro-full-name">Estudiante Dedicada</div><div class="logro-full-desc">Completa 10 lecciones</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">🎓</div><div><div class="logro-full-name">Maestra en Progreso</div><div class="logro-full-desc">Completa 25 lecciones</div></div></div>
+        <div class="logro-full-item"><div class="logro-full-icon">🌟</div><div><div class="logro-full-name">Transformación Total</div><div class="logro-full-desc">Completa 50 lecciones</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECURSOS -->
+  <div class="page" id="page-recursos">
+    <div class="page-header"><div class="page-title">Recursos</div></div>
+    <div class="coming-soon"><div class="icon">📥</div><h3>Recursos disponibles pronto</h3><p>Aquí encontrarás guías, PDFs y materiales descargables para potenciar tu transformación.</p></div>
+  </div>
+
+  <!-- COMUNIDAD -->
+  <div class="page" id="page-comunidad">
+    <div class="page-header"><div class="page-title">Comunidad VIP</div></div>
+    <div class="coming-soon"><div class="icon">👥</div><h3>Comunidad VIP</h3><p>Pronto podrás conectar con otras participantes del programa, compartir tu progreso y recibir apoyo.</p></div>
+  </div>
+
+  <!-- AJUSTES -->
+  <div class="page" id="page-ajustes">
+    <div class="page-header"><div class="page-title">Ajustes</div></div>
+    <div class="ajustes-card">
+      <div class="ajuste-row"><div class="ajuste-label">Nombre</div><div class="ajuste-value">Bella</div></div>
+      <div class="ajuste-row"><div class="ajuste-label">Programa</div><div class="ajuste-value">Glow 360 — 90 Días</div></div>
+      <div class="ajuste-row"><div class="ajuste-label">Nivel actual</div><div class="ajuste-value">Nivel 1</div></div>
+      <div class="ajuste-row"><div class="ajuste-label">XP Total</div><div class="ajuste-value" id="ajuste-xp">0 XP</div></div>
+      <div class="ajuste-row"><div class="ajuste-label">Notificaciones</div><div class="ajuste-value">Activadas</div></div>
+      <div class="ajuste-row"><div class="ajuste-label">Idioma</div><div class="ajuste-value">Español</div></div>
+    </div>
+    <div class="ajustes-card">
+      <div class="ajuste-row"><div class="ajuste-label">Versión</div><div class="ajuste-value">1.0.0</div></div>
+      <div class="ajuste-row"><div class="ajuste-label">Soporte</div><div class="ajuste-value" style="color:var(--orange);">Contactar</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let xp = 0;
+  let tasksCompleted = 0;
+  const totalTasks = 6;
+  let userName = 'Bella';
+  let userPeso = '70';
+  let userMeta = '--';
+
+  // Start app from welcome screen
+  function startApp() {
+    const nome = document.getElementById('w-nombre').value.trim();
+    const peso = document.getElementById('w-peso').value.trim();
+    const meta = document.getElementById('w-meta').value.trim();
+    const err = document.getElementById('w-error');
+
+    if (!nome || !peso) {
+      err.style.display = 'block';
+      return;
+    }
+    err.style.display = 'none';
+
+    userName = nome;
+    userPeso = peso;
+    userMeta = meta || '--';
+
+    // Update all name/peso references
+    const h = new Date().getHours();
+    const greeting = h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches';
+    document.getElementById('greeting').textContent = greeting + ', ' + userName;
+    document.getElementById('daycount').textContent = 'Día 1 de 90 — Sigue así, cada paso cuenta.';
+
+    // Update stats
+    document.querySelectorAll('.stat-card-value')[0].textContent = userPeso + ' kg';
+
+    // Update ajustes
+    document.querySelector('#page-ajustes .ajuste-row:first-child .ajuste-value').textContent = userName;
+
+    // Hide welcome, show app
+    document.getElementById('welcome-screen').style.display = 'none';
+  }
+
+  // Enter key on welcome inputs
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && document.getElementById('welcome-screen').style.display !== 'none') {
+      startApp();
+    }
+  });
+
+  // Navigation
+  function goTo(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item, .mobile-nav-btn').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    ['nav-' + page, 'mnav-' + page].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('active');
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // Toggle task
+  function toggleTask(el, xpGain) {
+    const wasDone = el.classList.contains('done');
+    el.classList.toggle('done');
+    const check = el.querySelector('.task-check');
+    if (!wasDone) {
+      check.textContent = '✓';
+      tasksCompleted++;
+      xp += xpGain;
+    } else {
+      check.textContent = '';
+      tasksCompleted = Math.max(0, tasksCompleted - 1);
+      xp = Math.max(0, xp - xpGain);
+    }
+    updateXP();
+    document.getElementById('tasks-count').textContent = tasksCompleted + '/' + totalTasks + ' completadas';
+  }
+
+  function updateXP() {
+    const maxXP = 500;
+    const pct = Math.min((xp / maxXP) * 100, 100);
+    document.getElementById('xp-display').textContent = xp + ' / ' + maxXP + ' XP';
+    document.getElementById('xp-bar').style.width = pct + '%';
+    document.getElementById('xp-sub').textContent = 'Te faltan ' + Math.max(0, maxXP - xp) + ' XP para el siguiente nivel';
+    document.getElementById('sb-xp').textContent = xp + ' XP';
+    document.getElementById('sb-fill').style.width = pct + '%';
+    document.getElementById('sb-next').textContent = Math.round(pct) + '% al siguiente nivel';
+    document.getElementById('prog-xp').textContent = xp;
+    document.getElementById('ajuste-xp').textContent = xp + ' XP';
+    if (document.getElementById('mob-xp')) document.getElementById('mob-xp').textContent = xp + ' XP · Nivel 1';
+  }
+
+  // Build timeline
+  const grid = document.getElementById('timeline-grid');
+  for (let i = 0; i < 90; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'tl-cell' + (i === 0 ? ' today' : '');
+    grid.appendChild(cell);
+  }
+
+  // Mobile padding
+  if (window.innerWidth <= 900) {
+    document.getElementById('main-content').style.paddingTop = '64px';
+  }
+</script>
+</body>
+</html>
